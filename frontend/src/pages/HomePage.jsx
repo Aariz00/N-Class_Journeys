@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import heroImage from '../assets/journey-hero.webp'
+import heroImage from '../assets/home-hero.png'
 import { useCars } from '../hooks/useCars.js'
 import { VehicleCollection } from '../components/VehicleCard.jsx'
 import SectionHeading from '../components/SectionHeading.jsx'
@@ -16,7 +16,7 @@ function HomePage() {
 
   return <main>
     <section className="hero-section">
-      <img className="hero-photo" src={heroImage} alt="A modern SUV on a quiet road through central India at sunrise" fetchPriority="high" />
+      <img className="hero-photo" src={heroImage} alt="A white SUV and sedan parked on an open road at dusk" fetchPriority="high" />
       <div className="hero-shade" />
       <div className="hero-content">
         <p className="eyebrow">SELF-DRIVE · JABALPUR, MADHYA PRADESH</p>

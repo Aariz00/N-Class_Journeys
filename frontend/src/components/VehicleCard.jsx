@@ -1,6 +1,6 @@
 import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import representativeVehiclePhoto from '../assets/journey-hero.webp'
+import representativeVehiclePhoto from "../assets/journey-hero.webp"
 
 export function formatPrice(value) {
   if (value === null || value === undefined || value === '') return null
@@ -46,6 +46,7 @@ export function VehicleCollection({ cars, loading, error, errorMessage, featured
   if (loading) return <div className="collection-state" role="status">Loading vehicles…</div>
   if (error) return <div className="collection-state collection-error" role="status">{errorMessage || 'The vehicle catalogue is not available right now.'}</div>
   if (!cars.length) return <div className="collection-state">Vehicle details will appear here when the fleet is added to the catalogue.</div>
-  const visibleCars = featured ? cars.slice(0, 3) : cars
+  const featuredCars = cars.filter((car) => car.is_featured)
+  const visibleCars = featured ? (featuredCars.length ? featuredCars.slice(0, 3) : cars.slice(0, 3)) : cars
   return <div className="vehicle-grid">{visibleCars.map((car) => <VehicleCard key={car.slug || car.id} car={car} />)}</div>
 }

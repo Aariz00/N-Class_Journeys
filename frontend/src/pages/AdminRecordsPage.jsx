@@ -11,7 +11,7 @@ const paths = {
   rentals: { endpoint: '/admin/rentals', title: 'Rental history', eyebrow: 'RENTAL OPERATIONS' },
 }
 
-const blankVehicle = { name: '', brand: '', model: '', registration_number: '', category: '', description: '', rental_price_per_day: '', specifications: '{}', main_image_url: '', status: 'inactive' }
+const blankVehicle = { name: '', brand: '', model: '', registration_number: '', category: '', description: '', rental_price_per_day: '', specifications: '{}', main_image_url: '', status: 'inactive', is_featured: false }
 
 function formatDate(value) {
   if (!value) return '—'
@@ -21,11 +21,26 @@ function formatDate(value) {
 function Badge({ status }) { return <span className={`admin-status admin-status-${status}`}>{(status || '').replaceAll('_', ' ')}</span> }
 
 function VehicleEditor({ initial, onClose, onSaved }) {
-  const [form, setForm] = useState(initial ? { ...initial, rental_price_per_day: initial.rental_price_per_day || '', specifications: JSON.stringify(initial.specifications || {}, null, 2) } : blankVehicle)
+  const currentPhoto = initial?.images?.find((image) => image.is_primary) || [...(initial?.images || [])].sort((a, b) => b.position - a.position)[0]
+  const [form, setForm] = useState(initial ? { ...initial, main_image_url: currentPhoto?.image_url || initial.main_image_url, rental_price_per_day: initial.rental_price_per_day || '', specifications: JSON.stringify(initial.specifications || {}, null, 2) } : blankVehicle)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [imageFile, setImageFile] = useState(null)
+  const [imagePreview, setImagePreview] = useState(currentPhoto?.image_url || initial?.main_image_url || '')
+  const [imagePreviewFailed, setImagePreviewFailed] = useState(false)
   const set = (field, value) => setForm((current) => ({ ...current, [field]: value }))
+
+  useEffect(() => {
+    setImagePreviewFailed(false)
+    if (!imageFile) {
+      setImagePreview(form.main_image_url || currentPhoto?.image_url || '')
+      return undefined
+    }
+    const preview = URL.createObjectURL(imageFile)
+    setImagePreview(preview)
+    return () => URL.revokeObjectURL(preview)
+  }, [imageFile, form.main_image_url, currentPhoto?.image_url])
+
   const submit = async (event) => {
     event.preventDefault()
     setError('')
@@ -33,13 +48,18 @@ function VehicleEditor({ initial, onClose, onSaved }) {
     try { specifications = JSON.parse(form.specifications || '{}') } catch { setError('Specifications must be valid JSON.'); return }
     if (!specifications || Array.isArray(specifications) || typeof specifications !== 'object') { setError('Specifications must be a JSON object.'); return }
     const payload = { ...form, rental_price_per_day: form.rental_price_per_day === '' ? null : form.rental_price_per_day, specifications }
-    delete payload.id; delete payload.slug; delete payload.images; delete payload.created_at; delete payload.updated_at; delete payload.is_featured
+    delete payload.id; delete payload.slug; delete payload.images; delete payload.created_at; delete payload.updated_at
     if (initial?.status === 'rented') delete payload.status
     setSaving(true)
     try {
       const saved = initial ? await api.patch(`/admin/cars/${initial.id}`, payload) : await api.post('/admin/cars', payload)
       const carId = initial?.id || saved.data.data.id
-      if (imageFile) { const image = new FormData(); image.append('file', imageFile); await api.post(`/admin/cars/${carId}/images`, image) }
+      if (imageFile) {
+        const image = new FormData(); image.append('file', imageFile)
+        const uploaded = await api.post(`/admin/cars/${carId}/images`, image)
+        const uploadedUrl = uploaded.data.data.image_url
+        if (uploadedUrl) set('main_image_url', uploadedUrl)
+      }
       onSaved()
     } catch (saveError) {
       setError(saveError.response?.data?.error?.message || 'Vehicle could not be saved.')
@@ -49,7 +69,9 @@ function VehicleEditor({ initial, onClose, onSaved }) {
   return <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="admin-modal" role="dialog" aria-modal="true" aria-labelledby="vehicle-editor-title">
     <div className="admin-modal-head"><div><p className="eyebrow">FLEET RECORD</p><h2 id="vehicle-editor-title">{initial ? 'Edit vehicle' : 'Add a vehicle'}</h2></div><button type="button" className="admin-icon-button" aria-label="Close" onClick={onClose}><X size={18} /></button></div>
     <form className="vehicle-editor-form" onSubmit={submit}>
-      <div className="form-grid"><label className="field"><span>Display name <b>*</b></span><input required value={form.name} onChange={(e) => set('name', e.target.value)} /></label><label className="field"><span>Brand <b>*</b></span><input required value={form.brand} onChange={(e) => set('brand', e.target.value)} /></label><label className="field"><span>Model <b>*</b></span><input required value={form.model} onChange={(e) => set('model', e.target.value)} /></label><label className="field"><span>Category</span><input value={form.category || ''} onChange={(e) => set('category', e.target.value)} /></label><label className="field"><span>Registration number <em>Private</em></span><input value={form.registration_number || ''} onChange={(e) => set('registration_number', e.target.value)} /></label><label className="field"><span>Rental price per day (₹)</span><input inputMode="decimal" value={form.rental_price_per_day} onChange={(e) => set('rental_price_per_day', e.target.value)} /></label><label className="field"><span>Vehicle status</span><select value={form.status} onChange={(e) => set('status', e.target.value)}><option value="inactive">Inactive</option><option value="available">Available</option><option value="maintenance">Maintenance</option>{initial?.status === 'rented' && <option value="rented" disabled>Rented · change through return</option>}</select></label><label className="field"><span>Main image URL</span><input type="url" value={form.main_image_url || ''} onChange={(e) => set('main_image_url', e.target.value)} /></label><label className="field field-wide"><span>Upload vehicle photo · JPEG, PNG or WebP · max 8 MB</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setImageFile(e.target.files?.[0] || null)} /></label><label className="field field-wide"><span>Description</span><textarea rows="3" value={form.description || ''} onChange={(e) => set('description', e.target.value)} /></label><label className="field field-wide"><span>Verified specifications (JSON)</span><textarea rows="4" value={form.specifications} onChange={(e) => set('specifications', e.target.value)} /></label></div>
+      <div className="form-grid"><label className="field"><span>Display name <b>*</b></span><input required value={form.name} onChange={(e) => set('name', e.target.value)} /></label><label className="field"><span>Brand <b>*</b></span><input required value={form.brand} onChange={(e) => set('brand', e.target.value)} /></label><label className="field"><span>Model <b>*</b></span><input required value={form.model} onChange={(e) => set('model', e.target.value)} /></label><label className="field"><span>Category</span><input value={form.category || ''} onChange={(e) => set('category', e.target.value)} /></label><label className="field"><span>Registration number <em>Private</em></span><input value={form.registration_number || ''} onChange={(e) => set('registration_number', e.target.value)} /></label><label className="field"><span>Rental price per day (₹)</span><input inputMode="decimal" value={form.rental_price_per_day} onChange={(e) => set('rental_price_per_day', e.target.value)} /></label><label className="field"><span>Vehicle status</span><select value={form.status} onChange={(e) => set('status', e.target.value)}><option value="inactive">Inactive</option><option value="available">Available</option><option value="maintenance">Maintenance</option>{initial?.status === 'rented' && <option value="rented" disabled>Rented · change through return</option>}</select></label><label className="field"><span>Main image URL</span><input type="url" value={form.main_image_url || ''} onChange={(e) => set('main_image_url', e.target.value)} /></label><label className="featured-vehicle-field field-wide"><input type="checkbox" checked={Boolean(form.is_featured)} onChange={(e) => set('is_featured', e.target.checked)} /><span><strong>Show on homepage</strong><small>Homepage displays up to three featured cars.</small></span></label><label className="field field-wide"><span>Upload vehicle photo · JPEG, PNG or WebP · max 8 MB</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setImageFile(e.target.files?.[0] || null)} />{imageFile && <small className="vehicle-upload-name">Selected: {imageFile.name} · This upload becomes the main photo when saved.</small>}</label>
+        {imagePreview && <div className="vehicle-preview-wrap field-wide"><span className="vehicle-preview-label">{imageFile ? 'New main photo preview' : 'Current main photo'}</span>{!imagePreviewFailed ? <img className="vehicle-image-preview" src={imagePreview} alt="Vehicle photo preview" onError={() => setImagePreviewFailed(true)} /> : <p className="vehicle-preview-error">This image can’t be displayed. Check the image URL or choose a photo to upload.</p>}</div>}
+        <label className="field field-wide"><span>Description</span><textarea rows="3" value={form.description || ''} onChange={(e) => set('description', e.target.value)} /></label><label className="field field-wide"><span>Verified specifications (JSON)</span><textarea rows="4" value={form.specifications} onChange={(e) => set('specifications', e.target.value)} /></label></div>
       {error && <p className="admin-form-error" role="alert">{error}</p>}
       <div className="admin-modal-actions"><button type="button" className="admin-secondary-button" onClick={onClose}>Cancel</button><button type="submit" className="button button-primary" disabled={saving}>{saving ? 'Saving…' : 'Save vehicle'} <Check size={15} /></button></div>
     </form>

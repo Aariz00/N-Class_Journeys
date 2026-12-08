@@ -276,8 +276,10 @@ def admin_upload_car_image(car_id):
     content_type = upload.mimetype
     key = put_image(upload.read(), content_type, "vehicles")
     image_url = f"{request.url_root.rstrip('/')}/api/media/public/{key}"
-    image = CarImage(car_id=car.id, object_key=key, image_url=image_url, alt_text=car.name, position=len(car.images), is_primary=not bool(car.main_image_url))
-    if image.is_primary: car.main_image_url = image.image_url
+    for existing_image in car.images:
+        existing_image.is_primary = False
+    image = CarImage(car_id=car.id, object_key=key, image_url=image_url, alt_text=car.name, position=len(car.images), is_primary=True)
+    car.main_image_url = image.image_url
     db.session.add(image); db.session.commit()
     return {"data": {"id": str(image.id), "image_url": image.image_url, "is_primary": image.is_primary}}, 201, {"Cache-Control": "no-store"}
 

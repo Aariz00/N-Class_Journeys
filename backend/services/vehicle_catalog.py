@@ -11,7 +11,8 @@ PUBLIC_STATUSES = (VehicleStatus.AVAILABLE.value, VehicleStatus.RENTED.value)
 
 def serialize_public_car(car):
     primary_image = next((image for image in car.images if image.is_primary), None)
-    cover_image_url = (primary_image.image_url if primary_image else None) or car.main_image_url
+    latest_uploaded_image = max(car.images, key=lambda image: image.position, default=None)
+    cover_image_url = (primary_image.image_url if primary_image else None) or (latest_uploaded_image.image_url if latest_uploaded_image else None) or car.main_image_url
     images = [image.image_url for image in car.images if image.image_url]
     if car.main_image_url and car.main_image_url not in images:
         images.insert(0, car.main_image_url)
@@ -29,6 +30,7 @@ def serialize_public_car(car):
         "main_image_url": car.main_image_url,
         "cover_image_url": cover_image_url,
         "images": images,
+        "is_featured": car.is_featured,
         "availability_label": None,
     }
 

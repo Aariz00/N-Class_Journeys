@@ -37,7 +37,7 @@ function GalleryPage() {
 
   return <main className="gallery-page">
     <section className="gallery-hero" aria-labelledby="gallery-title">
-      <img src="/gallery/sonet-front.jpg" alt="Black Kia Sonet from the N-Class Journeys fleet" fetchPriority="high" />
+      <img src="/gallery/fleet-road.jpg" alt="Two N-Class Journeys cars parked beside an open road at dusk" fetchPriority="high" />
       <div className="gallery-hero-shade" />
       <div className="gallery-hero-copy">
         <p className="eyebrow">THE N — CLASS FLEET · JABALPUR</p>
