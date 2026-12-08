@@ -1,0 +1,39 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import 'tailwindcss';
+
+:root {
+  --color-sage: #A3AD99;
+  --color-off-white: #F7F5EF;
+  --color-tomato: #E6533D;
+  --color-charcoal: #222521;
+  --color-white: #FFFFFF;
+  --color-light-sage: #E9EDE5;
+  --color-muted: #85877F;
+  --color-border: #E6E5DF;
+  --color-success: #387B58;
+  --color-error: #C83F35;
+  --font-body: 'DM Sans', Inter, sans-serif;
+  --font-heading: Manrope, 'DM Sans', sans-serif;
+  --space-page: clamp(1.25rem, 6.4vw, 6.5rem);
+  --radius-small: 3px;
+  --shadow-soft: 0 18px 48px rgb(34 37 33 / 8%);
+  --transition-standard: 180ms ease;
+  font-family: var(--font-body);
+  color: var(--color-charcoal);
+  background: var(--color-off-white);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+button, a { font: inherit; }
+a { color: inherit; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--color-tomato); outline-offset: 4px; }
+::selection { color: var(--color-charcoal); background: var(--color-sage); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
